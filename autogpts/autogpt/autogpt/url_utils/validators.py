@@ -52,7 +52,7 @@ def is_valid_url(url: str) -> bool:
     """
     try:
         result = urlparse(url)
-        return all([result.scheme, result.netloc])
+        return bool(result.scheme and result.netloc)
     except ValueError:
         return False
 
