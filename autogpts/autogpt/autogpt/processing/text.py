@@ -1,4 +1,5 @@
 """Text processing functions"""
+import functools
 import logging
 import math
 from typing import Iterator, Optional, TypeVar
@@ -153,6 +154,14 @@ async def summarize_text(
     ]
 
 
+@functools.lru_cache(maxsize=1)
+def _get_spacy_nlp(language_model: str) -> spacy.language.Language:
+    """Get a cached spacy NLP model with a sentencizer added. Loading spacy models is expensive."""
+    nlp: spacy.language.Language = spacy.load(language_model)
+    nlp.add_pipe("sentencizer")
+    return nlp
+
+
 def split_text(
     text: str,
     config: Config,
@@ -184,8 +193,7 @@ def split_text(
     n_chunks = math.ceil(text_length / max_chunk_length)
     target_chunk_length = math.ceil(text_length / n_chunks)
 
-    nlp: spacy.language.Language = spacy.load(config.browse_spacy_language_model)
-    nlp.add_pipe("sentencizer")
+    nlp = _get_spacy_nlp(config.browse_spacy_language_model)
     doc = nlp(text)
     sentences = [sentence.text.strip() for sentence in doc.sents]
 
